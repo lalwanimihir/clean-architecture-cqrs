@@ -14,7 +14,9 @@ public class DependencyRuleTests
 
     [Test]
     public void Domain_uses_only_dotnet_itself() =>
-        References(Domain).Should().OnlyContain(name => name.StartsWith("System."));
+        References(Domain).Should().OnlyContain(name =>
+            // The coverage tool adds a reference to netstandard, which is part of .NET.
+            name.StartsWith("System.") || name == "netstandard");
 
     [Test]
     public void Application_uses_no_other_layer_than_domain() =>
