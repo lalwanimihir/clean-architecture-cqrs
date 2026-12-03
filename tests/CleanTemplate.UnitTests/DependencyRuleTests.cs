@@ -26,7 +26,7 @@ public class DependencyRuleTests
     public void Application_knows_nothing_about_the_database_or_the_web() =>
         References(Application).Should().NotContain(name =>
             name.StartsWith("Microsoft.EntityFrameworkCore") || name.StartsWith("Microsoft.AspNetCore")
-            || name.StartsWith("Microsoft.Data") || name.StartsWith("Serilog"));
+            || name.StartsWith("Microsoft.Data") || name.StartsWith("Serilog") || name.StartsWith("FastEndpoints"));
 
     [Test]
     public void Infrastructure_does_not_use_the_api() =>

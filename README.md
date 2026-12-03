@@ -10,8 +10,10 @@ The example is a small project tracker: create a project, add work items, finish
 
 | Topic | Tool |
 |---|---|
+| Endpoints | FastEndpoints, one class for each endpoint |
+| Input checks | FastEndpoints validators, built on FluentValidation |
+| Mapping | FastEndpoints mappers |
 | Commands and queries | MediatR |
-| Input checks | FluentValidation, run automatically before each handler |
 | Database | EF Core with SQLite |
 | Logging | Serilog |
 | API documentation | OpenAPI with Swagger UI |
@@ -41,7 +43,7 @@ Contains `Project` and `WorkItem`. It uses nothing but .NET itself.
 - Example rule: a project with unfinished work cannot be archived.
 
 ### Application: what the app can do
-Contains one command or query for each action, plus validators.
+Contains one command or query for each action, plus a behavior that logs each one.
 - It decides the steps: load, change, save.
 - It knows Domain, but not EF Core or HTTP.
 
@@ -50,7 +52,8 @@ Contains the EF Core code behind the Application interfaces.
 - It turns database errors, such as a duplicate name, into errors that Application understands.
 
 ### API: the web
-Contains the endpoints, error responses, logging and startup.
+Contains the endpoints, validators, mappers, error responses, logging setup and startup.
+- Each endpoint has one file with its request, response, validator and mapper. Simple endpoints need only some of these.
 - Endpoints only turn HTTP into a command or query.
 - It knows Infrastructure only to connect everything at startup.
 
@@ -59,22 +62,43 @@ Contains the endpoints, error responses, logging and startup.
 ```mermaid
 sequenceDiagram
     participant C as Client
+    participant V as Validator
     participant E as Endpoint
+    participant M as Mapper
     participant L as LoggingBehavior
-    participant V as ValidationBehavior
     participant H as Handler
     participant D as Project
     participant R as Repository
-    C->>E: POST /api/projects/{id}/archive
-    E->>L: ArchiveProjectCommand
-    L->>V: start timer
-    V->>H: input is valid
+    C->>V: POST /api/projects/{id}/work-items
+    V->>E: input is valid
+    E->>M: request
+    M-->>E: AddWorkItemCommand
+    E->>L: send command
+    L->>H: start timer
     H->>R: load project
-    H->>D: Archive()
+    H->>D: AddWorkItem()
     D->>D: check rules
     H->>R: save
-    E-->>C: 204 No Content
+    E-->>C: 201 Created
 ```
+
+If the input is not valid, FastEndpoints answers with 400 and the endpoint never runs.
+
+### Validator and mapper
+
+```csharp
+public class CreateProjectValidator : Validator<CreateProjectRequest>
+{
+    public CreateProjectValidator() => RuleFor(r => r.Name).NotEmpty().MaximumLength(Project.MaxNameLength);
+}
+
+public class CreateProjectMapper : RequestMapper<CreateProjectRequest, CreateProjectCommand>
+{
+    public override CreateProjectCommand ToEntity(CreateProjectRequest r) => new(r.Name);
+}
+```
+
+FastEndpoints finds the validator by itself. The mapper is used in the endpoint as `Map`.
 
 ## CQRS: writing and reading are separate
 
@@ -89,7 +113,7 @@ Both sides use the same database. That keeps it simple, and the code is still se
 
 ## Errors
 
-`ApiExceptionHandler` turns errors into standard problem responses:
+FastEndpoints handles invalid input. `ApiExceptionHandler` handles the rest. All errors are standard problem responses:
 
 | What happened | Status |
 |---|---|
@@ -142,13 +166,18 @@ dotnet test
 |---|---|
 | `ProjectTests` | The business rules, without a database |
 | `CreateProjectHandlerTests` | The handler saves projects and refuses taken names |
-| `ValidationTests` | Bad input never reaches a handler |
+| `ValidationTests` | The validators accept good input and refuse bad input |
+| `MapperTests` | The mappers copy every field |
 | `DependencyRuleTests` | The layers follow the dependency rule |
 | `ProjectsApiTests` | The real API with SQLite: full flow, errors, paging, two people editing at once |
 
 ## Design decisions and trade-offs
 
 - **Four projects.** The compiler helps enforce the layers. For a very small app, this is more code than you need.
+- **FastEndpoints instead of controllers.** Each endpoint is small and easy to find. The cost is one more library to learn.
+- **Validators in the API layer.** They check web requests, before any command is made. Code that sends a command another way skips them, but the Domain rules still apply.
+- **Mappers written by hand.** The compiler checks them, and the API can change without changing Application.
+- **MediatR next to FastEndpoints.** It keeps commands and queries out of the web layer. FastEndpoints has its own command bus, but using it would make Application depend on it.
 - **MediatR 12.5.** It is under the Apache licence. Versions 13 and up use a commercial licence.
 - **Interfaces instead of `DbContext` in Application.** Application stays free of EF Core. The cost is a little more code.
 - **Rules are checked twice.** Validators give friendly messages. Domain checks make sure a rule always holds.
@@ -162,9 +191,9 @@ dotnet test
 ```
 src/
 ├── CleanTemplate.Domain          Business rules
-├── CleanTemplate.Application     Commands, queries, validators, behaviors
+├── CleanTemplate.Application     Commands, queries, logging behavior
 ├── CleanTemplate.Infrastructure  EF Core
-└── CleanTemplate.Api             Endpoints, errors, startup
+└── CleanTemplate.Api             Endpoints, validators, mappers, errors, startup
 tests/
 ├── CleanTemplate.UnitTests
 └── CleanTemplate.IntegrationTests

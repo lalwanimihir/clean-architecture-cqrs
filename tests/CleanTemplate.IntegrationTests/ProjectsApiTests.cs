@@ -81,7 +81,7 @@ public class ProjectsApiTests
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
-        (await response.Content.ReadFromJsonAsync<ValidationBody>())!.Errors.Should().ContainKey("Name");
+        (await response.Content.ReadFromJsonAsync<ValidationBody>())!.Errors.Should().ContainKey("name");
     }
 
     [TestCase("{}")]
@@ -165,6 +165,27 @@ public class ProjectsApiTests
 
         var all = (await _client.GetFromJsonAsync<PagedResult<ProjectSummary>>("/api/projects?includeArchived=true"))!;
         all.Items.Select(p => p.Name).Should().Equal("A", "B", "C");
+    }
+
+    [Test]
+    public async Task Project_id_comes_from_the_url_and_not_the_body()
+    {
+        var first = await Create("First");
+        var second = await Create("Second");
+        await _client.PostAsJsonAsync($"/api/projects/{first}/work-items", new { id = second, title = "Home page" });
+
+        (await Get(first)).WorkItems.Should().HaveCount(1);
+        (await Get(second)).WorkItems.Should().BeEmpty();
+    }
+
+    [Test]
+    public async Task Empty_title_returns_400_and_adds_nothing()
+    {
+        var id = await Create();
+        var response = await _client.PostAsJsonAsync($"/api/projects/{id}/work-items", new { title = "" });
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await Get(id)).WorkItems.Should().BeEmpty();
     }
 
     [Test]

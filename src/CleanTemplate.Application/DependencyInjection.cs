@@ -1,22 +1,14 @@
 using CleanTemplate.Application.Behaviors;
-using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace CleanTemplate.Application;
 
 public static class DependencyInjection
 {
-    public static IServiceCollection AddApplication(this IServiceCollection services)
-    {
-        var assembly = typeof(DependencyInjection).Assembly;
-        services.AddValidatorsFromAssembly(assembly);
+    public static IServiceCollection AddApplication(this IServiceCollection services) =>
         services.AddMediatR(config =>
         {
-            config.RegisterServicesFromAssembly(assembly);
-            // The first one added runs first, so failed validation is logged too.
+            config.RegisterServicesFromAssembly(typeof(DependencyInjection).Assembly);
             config.AddOpenBehavior(typeof(LoggingBehavior<,>));
-            config.AddOpenBehavior(typeof(ValidationBehavior<,>));
         });
-        return services;
-    }
 }

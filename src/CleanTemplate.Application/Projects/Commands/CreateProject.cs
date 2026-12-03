@@ -1,16 +1,10 @@
 using CleanTemplate.Application.Common;
 using CleanTemplate.Domain.Projects;
-using FluentValidation;
 using MediatR;
 
 namespace CleanTemplate.Application.Projects.Commands;
 
 public record CreateProjectCommand(string Name) : IRequest<Guid>;
-
-public class CreateProjectValidator : AbstractValidator<CreateProjectCommand>
-{
-    public CreateProjectValidator() => RuleFor(c => c.Name).NotEmpty().MaximumLength(Project.MaxNameLength);
-}
 
 public class CreateProjectHandler(IProjectRepository projects, TimeProvider clock)
     : IRequestHandler<CreateProjectCommand, Guid>
