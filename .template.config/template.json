@@ -1,0 +1,14 @@
+{
+  "$schema": "http://json.schemastore.org/template",
+  "author": "Mihir Lalwani",
+  "classifications": [ "Web", "API", "Clean Architecture", "CQRS" ],
+  "identity": "MihirLalwani.CleanArchitectureCqrs",
+  "name": "Clean Architecture + CQRS API",
+  "shortName": "clean-cqrs",
+  "sourceName": "CleanTemplate",
+  "preferNameDirectory": true,
+  "tags": { "language": "C#", "type": "solution" },
+  "sources": [
+    { "modifiers": [ { "exclude": [ ".git/**", ".template.config/**", "**/bin/**", "**/obj/**", "**/.vs/**", "**/*.db", "TestResults/**" ] } ] }
+  ]
+}

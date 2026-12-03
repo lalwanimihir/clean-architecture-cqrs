@@ -1,0 +1,21 @@
+# Build output
+bin/
+obj/
+[Dd]ebug/
+[Rr]elease/
+
+# IDEs
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+
+# Test results / coverage
+TestResults/
+coverage*.xml
+
+# Local SQLite databases
+*.db
+*.db-shm
+*.db-wal

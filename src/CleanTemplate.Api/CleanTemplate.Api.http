@@ -1,0 +1,27 @@
+@baseUrl = http://localhost:5100
+@projectId = PUT-ID-HERE
+@workItemId = PUT-ID-HERE
+
+### Create a project
+POST {{baseUrl}}/api/projects
+Content-Type: application/json
+
+{ "name": "Website" }
+
+### List projects
+GET {{baseUrl}}/api/projects?page=1&pageSize=20
+
+### Add a work item
+POST {{baseUrl}}/api/projects/{{projectId}}/work-items
+Content-Type: application/json
+
+{ "title": "Write the home page" }
+
+### Start, then complete it
+POST {{baseUrl}}/api/projects/{{projectId}}/work-items/{{workItemId}}/start
+
+###
+POST {{baseUrl}}/api/projects/{{projectId}}/work-items/{{workItemId}}/complete
+
+### Archive the project
+POST {{baseUrl}}/api/projects/{{projectId}}/archive
